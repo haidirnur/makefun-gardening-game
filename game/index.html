@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Season Plot — a gardening game</title>
+<style>
+  :root {
+    --cream: #f6e8c8;
+    --paper: #fff8e7;
+    --ink: #2e3a2a;
+    --green: #588157;
+    --green-dark: #3a5a40;
+    --gold: #f2b705;
+    --terra: #c8463f;
+    --sky: #5aa9e6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--cream); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { width: 1280px; margin: 0 auto; padding: 8px 10px 10px; }
+  header { display: flex; align-items: center; gap: 8px; padding: 4px 2px 8px; }
+  header h1 { margin: 0; font-size: 24px; letter-spacing: 0.2px; white-space: nowrap; }
+  header h1 span { color: var(--green); }
+  .pill { background: var(--paper); border: 2px solid #e0d3ae; border-radius: 999px;
+    padding: 5px 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .pill.coins { background: #fff3c4; border-color: var(--gold); }
+  .spacer { flex: 1; }
+  button { font-family: inherit; cursor: pointer; }
+  .btn { border: 2px solid var(--green-dark); background: var(--green); color: #fff;
+    border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .btn:hover:not(:disabled) { background: var(--green-dark); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.gold { background: var(--gold); border-color: #b98a00; color: #3d2b00; }
+  .btn.gold:hover:not(:disabled) { background: #d9a400; }
+  .btn.ghost { background: var(--paper); color: var(--ink); border-color: #d8c9a0; }
+  main { display: grid; grid-template-columns: 220px 800px 220px; gap: 10px; align-items: start; }
+  aside { background: var(--paper); border: 2px solid #e0d3ae; border-radius: 14px; padding: 8px 10px; }
+  aside h2 { margin: 1px 0 6px; font-size: 15px; }
+  aside h3 { margin: 9px 0 5px; font-size: 12px; color: #6b6b52; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tool { display: grid; grid-template-columns: 28px 1fr auto; gap: 0 8px; width: 100%;
+    text-align: left; background: #fff; border: 2px solid #e0d3ae; border-radius: 10px;
+    padding: 5px 8px; margin-bottom: 5px; align-items: center; }
+  .tool.active { border-color: var(--green); background: #e9f5e0; box-shadow: 0 0 0 2px rgba(88,129,87,0.35); }
+  .tool-icon { font-size: 19px; }
+  .tool-name { font-weight: 700; font-size: 13px; }
+  .tool-key { font-size: 11px; background: #eee8d2; border-radius: 5px; padding: 1px 6px; font-weight: 700; }
+  #tool-hint { font-size: 11.5px; color: #6b6b52; min-height: 15px; margin: 0 0 2px; }
+  .seed-card { display: flex; flex-direction: column; width: 100%;
+    text-align: left; background: #fff; border: 2px solid #e0d3ae; border-radius: 9px;
+    padding: 3px 8px; margin-bottom: 4px; }
+  .seed-card.selected { border-color: var(--gold); background: #fff8dc; box-shadow: 0 0 0 2px rgba(242,183,5,0.4); }
+  .seed-card.empty { opacity: 0.55; }
+  .seed-row { display: flex; align-items: center; gap: 6px; }
+  .seed-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .seed-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seed-buy { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--green-dark);
+    background: #e9f5e0; border: none; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .seed-buy.cant { color: #a33; background: #fbe9e7; }
+  .seed-meta { font-size: 11px; color: #6b6b52; padding-left: 17px; line-height: 1.3; }
+  #garden-wrap { background: #d8c9a3; border: 2px solid #c9b586; border-radius: 14px; padding: 0; overflow: hidden; }
+  #garden-canvas { display: block; width: 800px; height: 600px; cursor: pointer; }
+  #calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; min-width: 0;
+    font-size: 11px; font-weight: 700; background: #fff; border: 1.5px solid #e0d3ae; border-radius: 6px; }
+  .cal-day.market { background: #fff3c4; border-color: var(--gold); }
+  .cal-day.today { outline: 3px solid var(--green); }
+  .cal-day.past { opacity: 0.45; }
+  .cal-note { font-size: 11.5px; color: #6b6b52; margin: 7px 0 0; line-height: 1.45; }
+  .inv-row { display: flex; justify-content: space-between; font-size: 13px; padding: 2.5px 0;
+    border-bottom: 1px dashed #e0d3ae; }
+  .inv-empty { font-size: 12.5px; color: #6b6b52; }
+  #stats-label { font-size: 12px; color: #6b6b52; margin-top: 10px; line-height: 1.5; }
+  footer { display: flex; gap: 18px; padding: 9px 4px 0; font-size: 12.5px; color: #6b6b52; }
+  footer b { color: var(--ink); }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: rgba(30,45,25,0.92); color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 40; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #overlay { position: fixed; inset: 0; background: rgba(30,40,25,0.55); display: flex;
+    align-items: center; justify-content: center; z-index: 50; }
+  #overlay.hidden { display: none; }
+  #overlay-card { background: var(--paper); border-radius: 16px; padding: 22px 26px; width: 520px;
+    max-width: 90vw; box-shadow: 0 18px 50px rgba(0,0,0,0.35); position: relative; }
+  #overlay-card h2 { margin: 0 0 10px; font-size: 22px; }
+  #overlay-close { position: absolute; top: 10px; right: 12px; background: none; border: none;
+    font-size: 20px; line-height: 1; }
+  .summary { margin: 0 0 10px; padding-left: 20px; line-height: 1.7; font-size: 15px; }
+  .summary-next { font-size: 14px; color: #5a5a44; }
+  .big-btn { width: 100%; border: none; background: var(--green); color: #fff; border-radius: 10px;
+    padding: 12px; font-size: 16px; font-weight: 800; margin-top: 6px; }
+  .big-btn:hover { background: var(--green-dark); }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌻 The <span>Season Plot</span></h1>
+    <span class="pill" id="day-label">Day 1 / 28 · Spring</span>
+    <span class="pill" id="weather-label">☀ Sunny today</span>
+    <span class="pill" id="forecast-label">Next: —</span>
+    <span class="spacer"></span>
+    <span class="pill coins" id="coins-label">40 🪙</span>
+    <button class="btn gold" id="btn-sell">Sell basket (0 🪙)</button>
+    <button class="btn" id="btn-end-day">End Day ⏭ (Space)</button>
+    <button class="btn ghost" id="btn-sound">🔊 Sound</button>
+    <button class="btn ghost" id="btn-help">❓ Help</button>
+  </header>
+  <main>
+    <aside id="left-panel">
+      <h2>🧰 Tools</h2>
+      <div id="tool-list"></div>
+      <p id="tool-hint"></p>
+      <h3>🌱 Seed shop — click to plant</h3>
+      <div id="seed-list"></div>
+    </aside>
+    <div id="garden-wrap">
+      <canvas id="garden-canvas" aria-label="The Season Plot: a garden of four beds where you plant, water and harvest crops"></canvas>
+    </div>
+    <aside id="right-panel">
+      <h2>📅 Season calendar</h2>
+      <div id="calendar-grid"></div>
+      <p class="cal-note">★ = Market Day (prices ×1.5).<br><span id="star-label"></span></p>
+      <h3>🎒 Seed pouch</h3>
+      <div id="seed-inv"></div>
+      <h3>🧺 Harvest basket</h3>
+      <div id="basket-inv"></div>
+      <p id="stats-label"></p>
+    </aside>
+  </main>
+  <footer>
+    <span><b>1–6</b> pick a seed</span>
+    <span><b>W</b> watering can</span>
+    <span><b>H</b> harvest</span>
+    <span><b>X</b> shoo pests</span>
+    <span><b>Space</b> end the day</span>
+    <span><b>M</b> sound</span>
+    <span>Water keeps soil wet between days — dry soil stalls growth.</span>
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+<div id="overlay" class="hidden">
+  <div id="overlay-card">
+    <button id="overlay-close" aria-label="Close">✕</button>
+    <div id="overlay-body"></div>
+  </div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
